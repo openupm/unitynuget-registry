@@ -1,0 +1,9 @@
+{
+  "name": "unitynuget-registry",
+  "private": true,
+  "description": "Curated UnityNuGet package catalog for OpenUPM.",
+  "license": "BSD-2-Clause",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

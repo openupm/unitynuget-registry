@@ -1,0 +1,4 @@
+.DS_Store
+.nuget/
+node_modules/
+tmp/
