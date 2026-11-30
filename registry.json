@@ -1452,6 +1452,10 @@
         "listed": true,
         "version": "4.5.0"
     },
+    "NodaTime": {
+        "listed": true,
+        "version": "3.2.0"
+    },
     "NReco.Csv": {
         "listed": true,
         "version": "1.0.0"
