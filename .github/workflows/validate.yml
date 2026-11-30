@@ -52,7 +52,15 @@ jobs:
             --base-file tmp/base-registry.json \
             --head-file registry.json \
             --github-output "$GITHUB_OUTPUT" \
-            --json
+            --json > tmp/analysis.json
+
+      - name: Upload diff analysis
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: registry-diff
+          path: tmp/analysis.json
+          if-no-files-found: error
 
       - name: Validate changed packages online and test conversion
         if: github.event_name == 'pull_request' && steps.diff.outputs.package_count != '0'

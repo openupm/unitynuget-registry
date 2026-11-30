@@ -1,0 +1,100 @@
+name: Label addition-only PRs
+
+on:
+  workflow_run:
+    workflows:
+      - Validate registry
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  label:
+    name: Label addition-only PRs
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          number=$(gh api --paginate --slurp "repos/${{ github.repository }}/pulls?state=open&per_page=100" \
+            | jq -r --arg sha "$HEAD_SHA" "add | map(select(.head.sha == \$sha)) | .[0].number // empty")
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Download diff analysis
+        if: steps.pr.outputs.number != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: registry-diff
+          path: artifact
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Decide addition-only state
+        id: decision
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          addition_only=$(jq -r '.additionOnly' artifact/analysis.json)
+          changed_files=$(gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER" --jq '.changed_files')
+          if [ "$addition_only" = "true" ] && [ "$changed_files" = "1" ]; then
+            echo "state=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=failure" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set addition-only commit status
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          STATE: ${{ steps.decision.outputs.state }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${{ github.repository }}/statuses/$HEAD_SHA" \
+            -f state="$STATE" \
+            -f context=addition-only \
+            -f description="Registry addition-only check" \
+            -f target_url="${{ github.event.workflow_run.html_url }}" \
+            --silent
+
+      - name: Ensure label exists
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh label create addition-only \
+            --repo "${{ github.repository }}" \
+            --description "Pull request only adds new registry entries" \
+            --color 0E8A16 \
+            --force
+
+      - name: Add or remove label
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          STATE: ${{ steps.decision.outputs.state }}
+        run: |
+          set -euo pipefail
+          if [ "$STATE" = "success" ]; then
+            gh pr edit "$PR_NUMBER" --repo "${{ github.repository }}" --add-label addition-only
+          elif gh api "repos/${{ github.repository }}/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx addition-only; then
+            gh pr edit "$PR_NUMBER" --repo "${{ github.repository }}" --remove-label addition-only
+          fi
