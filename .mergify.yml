@@ -5,6 +5,7 @@ pull_request_rules:
       - "files=registry.json"
       - "label=addition-only"
       - -conflict
+      - "status-success=addition-only"
       - "status-success=Validate registry"
       - "status-success=Test CI scripts"
     actions:
