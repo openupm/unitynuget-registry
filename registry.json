@@ -349,6 +349,14 @@
         "version": "1.1.0",
         "analyzer": true
     },
+    "com.IvanMurzak.McpPlugin": {
+        "listed": true,
+        "version": "9.0.0"
+    },
+    "com.IvanMurzak.McpPlugin.Common": {
+        "listed": true,
+        "version": "9.0.0"
+    },
     "com.IvanMurzak.ReflectorNet": {
         "listed": true,
         "version": "0.1.12"
