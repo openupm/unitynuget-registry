@@ -145,6 +145,7 @@
         "version": "4.1.0"
     },
     "AWSSDK.SecurityToken": {
+        "ignore": true,
         "listed": true,
         "version": "4.1.0"
     },
